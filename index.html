@@ -104,6 +104,14 @@
       <button id="btnWind" class="btn-fault" onclick="toggleFault('high_wind', this)">[ ] Ráfaga de viento (&gt;18 m/s)</button>
       <button id="btnSpike" class="btn-fault" onclick="toggleFault('sensor_spike', this)">[ ] Pico de presión (&gt;350 bar)</button>
     </div>
+
+    <div class="card">
+      <h2>Demos de Prueba (FDIR)</h2>
+      <button class="btn-fault" onclick="runDemo('hold_wind')">Demo 1: Ráfaga de viento (fuerza HOLD)</button>
+      <button class="btn-fault" onclick="runDemo('abort_spike')">Demo 2: Pico de presión (fuerza ABORT)</button>
+      <button class="btn-fault" onclick="runDemo('abort_lox')">Demo 3: Fuga LOX crítica (fuerza ABORT)</button>
+      <button class="btn-go" style="width:100%; margin-top:4px;" onclick="runDemo('recover_go')">Demo 4: Corregir y asegurar GO</button>
+    </div>
   </div>
 
   <div class="card" style="margin-top:16px;">
@@ -194,7 +202,10 @@
     }
 
     function startSim() {
-      if (state === "ABORT") return;
+      if (state === "ABORT") {
+        logEvent("HOLD", "Bloqueado: corrige fallos o usa Reiniciar / Demo 4.");
+        return;
+      }
       if (state === "IDLE" || state === "HOLD") {
         state = tMinus >= 0 ? "LIFTOFF" : "COUNTDOWN";
         logEvent("GO", "Secuencia iniciada/reanudada.");
@@ -221,15 +232,19 @@
       updateUI("ABORT", res.chkProp, res.chkTemp, res.chkWind);
     }
 
+    function clearAllFaultsUI() {
+      faults.clear();
+      document.querySelectorAll("#btnLeak, #btnWind, #btnSpike").forEach(b => {
+        b.classList.remove("active");
+        b.textContent = b.textContent.replace("[X]", "[ ]");
+      });
+    }
+
     function resetSim() {
       clearInterval(timer);
       timer = null;
       tMinus = -30; state = "IDLE"; pressure = 285; temp = 98; thrust = 0; wind = 8;
-      faults.clear();
-      document.querySelectorAll(".btn-fault").forEach(b => {
-        b.classList.remove("active");
-        b.textContent = b.textContent.replace("[X]", "[ ]");
-      });
+      clearAllFaultsUI();
       logEvent("GO", "Sistema reiniciado a T-30.");
       updateUI("GO", "GO", "GO", "GO");
     }
@@ -245,6 +260,27 @@
         btn.classList.add("active");
         btn.textContent = btn.textContent.replace("[ ]", "[X]");
         logEvent("HOLD", `Fallo inyectado: ${name}`);
+      }
+      step();
+    }
+
+    function runDemo(mode) {
+      clearAllFaultsUI();
+      if (mode === "hold_wind") {
+        state = tMinus < 0 ? "COUNTDOWN" : "IDLE";
+        faults.add("high_wind");
+        logEvent("HOLD", "DEMO: viento fuera de norma; autorización retenida.");
+      } else if (mode === "abort_spike") {
+        faults.add("sensor_spike");
+        logEvent("ABORT", "DEMO: pico de presión >350 bar; despegue bloqueado.");
+      } else if (mode === "abort_lox") {
+        temp = 152;
+        faults.add("leak_lox");
+        logEvent("ABORT", "DEMO: fuga LOX crítica; despegue bloqueado.");
+      } else if (mode === "recover_go") {
+        pressure = 285.0; temp = 98.0; wind = 8.0; thrust = 0.0;
+        state = tMinus < 0 ? "COUNTDOWN" : "IDLE";
+        logEvent("GO", "DEMO: fallos corregidos; autorización GO asegurada.");
       }
       step();
     }
