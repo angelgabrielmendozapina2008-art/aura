@@ -1,0 +1,9 @@
+{
+  "name": "AURA Mission Control",
+  "short_name": "AURA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "description": "Sistema modular de control de despegues AURA"
+}

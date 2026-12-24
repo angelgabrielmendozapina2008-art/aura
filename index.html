@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AURA - Control de Despegues</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#070b14" />
   <style>
     :root {
       --bg: #070b14;
@@ -253,7 +255,7 @@
       if (faults.has(name)) {
         faults.delete(name);
         btn.classList.remove("active");
-        btn.textContent = btn.textContent.replace("[X]", "[ ]");
+        btn.textContent = b.textContent.replace("[X]", "[ ]");
         logEvent("GO", `Fallo limpiado: ${name}`);
       } else {
         faults.add(name);
